@@ -1,11 +1,8 @@
-# Whisper Flow
+# WOSOV — Whisper One Shop One Voice
 
-This repository contains two independent voice projects:
+WOSOV is a voice-first retail assistant for Kirana shops. This repository contains the WOSOV web app, its Android WebView project, and a prebuilt Docker image. See the [WOSOV README](./wosov/README.md) for features and Android build instructions.
 
-- [`stt_from_mic/`](./stt_from_mic/) — Tamil speech transcription and translation.
-- [`wosov/`](./wosov/) — WOSOV, a voice-first retail assistant for Kirana shops. See its [README](./wosov/README.md) for features and Android build instructions.
-
-## Run WOSOV with the prebuilt Docker image
+## Run the prebuilt Docker image
 
 Install and start Docker Desktop. From the repository root, load the included image archive and run the container:
 
@@ -20,9 +17,9 @@ Open [http://localhost:8080](http://localhost:8080). Stop the container with:
 docker stop wosov
 ```
 
-The archive contains the WOSOV web app image. It is separate from the Android APK and excludes the Android project.
+The archive contains only the WOSOV web app served by Nginx; it does not contain the Android app.
 
-## Build the WOSOV image from source
+## Build the Docker image from source
 
 From the repository root:
 
@@ -37,6 +34,4 @@ Open [http://localhost:8080](http://localhost:8080). Stop the Compose service wi
 docker compose down
 ```
 
-The web app is static HTML, CSS, and JavaScript served by Nginx; no npm or Python install is needed. The container publishes only to `127.0.0.1`. Microphone access requires browser permission. Web fonts and translation use external services and need internet access.
-
-The existing Tamil translator remains under `stt_from_mic/`; its requirements and run instructions are documented in [`stt_from_mic/README.md`](./stt_from_mic/README.md).
+The web app is static HTML, CSS, and JavaScript; no npm or Python install is needed. The container publishes only to `127.0.0.1`. Microphone access requires browser permission. Web fonts and translation use external services and need internet access.
