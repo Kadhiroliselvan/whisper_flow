@@ -12,6 +12,8 @@
 
 Billing creates a draft for you to review and confirm. These commands can be spoken, entered in the dictation box, or typed in the app.
 
+**Language scope (Stage 1):** WOSOV is designed for use with multiple languages. This first-stage prototype focuses on testing and validating English, Hindi, and Tamil; support and recognition quality for other languages can vary by device, browser, and speech service.
+
 WOSOV is a voice-first, mobile-friendly operating assistant concept for Indian Kirana stores. It helps a shop owner handle billing, stock checks, damage/expiry awareness, suppliers, and simple order notes using voice + guided confirmation cards. This repo contains:
 
 - A **web app** (HTML/CSS/JS) you can run locally in a browser.
