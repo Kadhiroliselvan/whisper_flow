@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.WOSOV" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">#2F6B3A</item>
+        <item name="colorPrimaryDark">#245530</item>
+        <item name="colorAccent">#2F6B3A</item>
+        <item name="android:statusBarColor">#F4F6EF</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

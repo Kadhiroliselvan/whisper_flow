@@ -1,0 +1,6 @@
+services:
+  wosov:
+    build: .
+    image: wosov-local:latest
+    ports:
+      - "127.0.0.1:8080:80"
