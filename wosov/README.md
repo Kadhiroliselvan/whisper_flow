@@ -59,13 +59,13 @@ Open `http://localhost:4173` in a browser. For best mic behavior use **Chrome** 
 
 ## Run WOSOV in Docker
 
-This builds and serves only the WOSOV web app; the Android project and release APKs are excluded from the image. Install and start Docker Desktop, then run these commands from the `WOSOV` folder:
+This builds and serves only the WOSOV web app; the Android project and release APKs are excluded from the image. Install and start Docker Desktop, then run this command from the repository root (the root `docker-compose.yml` builds from this folder):
 
 ```powershell
 docker compose up --build -d
 ```
 
-Open `http://localhost:8080` in a browser. The service is bound to this computer only. To stop it:
+Open `http://localhost:8080` in a browser. Compose publishes host port `8080` to container port `80`. To stop it:
 
 ```powershell
 docker compose down

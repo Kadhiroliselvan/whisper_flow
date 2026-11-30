@@ -24,7 +24,6 @@ The archive contains only the WOSOV web app served by Nginx; it does not contain
 From the repository root:
 
 ```powershell
-Set-Location .\wosov
 docker compose up --build -d
 ```
 
@@ -34,4 +33,4 @@ Open [http://localhost:8080](http://localhost:8080). Stop the Compose service wi
 docker compose down
 ```
 
-The web app is static HTML, CSS, and JavaScript; no npm or Python install is needed. The container publishes only to `127.0.0.1`. Microphone access requires browser permission. Web fonts and translation use external services and need internet access.
+The web app is static HTML, CSS, and JavaScript; no npm or Python install is needed. Compose publishes host port `8080` to container port `80` so the app is reachable by the evaluation environment. Microphone access requires browser permission. Web fonts and translation use external services and need internet access.

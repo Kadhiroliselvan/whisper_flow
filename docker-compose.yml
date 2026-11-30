@@ -1,0 +1,8 @@
+services:
+  wosov:
+    build:
+      context: ./wosov
+      dockerfile: Dockerfile
+    image: wosov-local:latest
+    ports:
+      - "8080:80"
