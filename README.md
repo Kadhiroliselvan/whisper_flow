@@ -41,12 +41,19 @@ WOSOV is a voice-first, mobile-friendly operating assistant concept for Indian K
 ├── Dockerfile
 ├── docker-compose.yml
 ├── wosov-local.tar     # Prebuilt Docker image
-└── android/            # Android Studio/Gradle project (WebView app)
+├── android/            # Android Studio/Gradle project (WebView app)
     └── app/src/main/
         ├── assets/     # Copy of index.html/css/app.js loaded by WebView
         ├── java/.../MainActivity.java
         └── ...
+└── docs/               # Pitch deck and project documentation
 ```
+
+## Pitch deck and project documentation
+
+- [WOSOV pitch deck](./docs/WOSOV-Pitch-Deck.pptx) — editable 10-slide presentation.
+- [Project documentation (Markdown)](./docs/WOSOV-Project-Documentation.md)
+- [Project documentation (Word)](./docs/WOSOV-Project-Documentation.docx)
 
 ## Run the web app (quick)
 
