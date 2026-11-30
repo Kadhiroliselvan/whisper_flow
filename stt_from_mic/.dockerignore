@@ -1,9 +1,0 @@
-﻿.git
-.env
-.venv
-venv
-__pycache__
-*.py[cod]
-*.m4a
-*.mp3
-*.wav
