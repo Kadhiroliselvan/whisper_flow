@@ -1,7 +1,7 @@
 services:
   wosov:
     build:
-      context: ./wosov
+      context: .
       dockerfile: Dockerfile
     image: wosov-local:latest
     ports:
