@@ -36,6 +36,14 @@
   let lastSpokenText = '';
   const POST_SPEECH_DELAY_MS = 350;
   const REPLY_WATCH_MS = 3000;
+  const WEBMIC_START_TIMEOUT_MS = 8000;
+  let webMicEnabledByUser = false;
+  let webMicPermissionGranted = false;
+  let webMicPermissionRequest = false;
+  let webMicActive = false;
+  let webMicStarting = false;
+  let webMicStartTimer = null;
+  let webMicFailureReported = false;
   let onDeviceReady = false;
   let onDeviceSeq = 0;
   const onDeviceCallbacks = new Map();
@@ -679,6 +687,10 @@
 
   function stopActiveRecognition() {
     try { if (recognizer) recognizer.abort(); } catch (e) {}
+    if (webMicStartTimer) clearTimeout(webMicStartTimer);
+    webMicStartTimer = null;
+    webMicActive = false;
+    webMicStarting = false;
   }
 
   function releaseSpeech(token) {
@@ -726,7 +738,12 @@
 
   function setMicState(stateName) {
     els.micBtn.classList.remove('idle','listening','card','speaking');
-    if (stateName === 'listening') {
+    if (stateName === 'starting') {
+      els.micBtn.classList.add('idle');
+      els.micLabel.textContent = 'Starting microphone...';
+      els.micHint.textContent = 'Waiting for browser speech recognition';
+      els.voiceStateText.textContent = 'Starting microphone';
+    } else if (stateName === 'listening') {
       els.micBtn.classList.add('listening');
       els.micLabel.textContent = 'Listening...';
       els.micHint.textContent = handsfreeMode ? 'Hands-free on: speak anytime' : 'Mic button: speak now';
@@ -743,8 +760,19 @@
       els.voiceStateText.textContent = 'Speaking';
     } else {
       els.micBtn.classList.add('idle');
-      els.micLabel.textContent = handsfreeMode ? 'Hands-free on' : 'Push to talk';
-      els.micHint.textContent = handsfreeMode ? 'Say “Hey Kirana…” — always listening' : 'Tap the mic button to speak';
+      const hasNativeMic = !!(window.AndroidBridge && typeof window.AndroidBridge.startListening === 'function');
+      if (handsfreeMode && !hasNativeMic && !webMicEnabledByUser) {
+        els.micLabel.textContent = recognizer ? 'Tap mic to start' : 'Speech recognition unavailable';
+        els.micHint.textContent = recognizer
+          ? 'Your browser needs a tap before it can listen. Tap the mic and allow access.'
+          : 'Try Chrome or Edge, or use the text box.';
+      } else if (handsfreeMode && !hasNativeMic) {
+        els.micLabel.textContent = 'Mic paused';
+        els.micHint.textContent = 'Tap the mic to retry listening.';
+      } else {
+        els.micLabel.textContent = handsfreeMode ? 'Hands-free on' : 'Push to talk';
+        els.micHint.textContent = handsfreeMode ? 'Say “Hey Kirana…” — always listening' : 'Tap the mic button to speak';
+      }
       els.voiceStateText.textContent = 'Mic idle';
     }
   }
@@ -780,6 +808,53 @@
       if (vc && vc.scrollIntoView) vc.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 80);
     setMicState('card');
+  }
+
+  function showWebMicError(error) {
+    const code = String(error || 'unknown');
+    let detail = `Speech recognition failed (${code}). Check your browser microphone and speech settings, then retry.`;
+    if (/not-allowed|service-not-allowed|permission/i.test(code)) {
+      detail = 'Microphone access is blocked for this site. Allow it in the browser site settings, then tap Try again.';
+    } else if (/network/i.test(code)) {
+      detail = 'The browser speech service is unavailable. Check your internet connection, then try Chrome or Edge if you are using Brave.';
+    } else if (/audio-capture|notfound|not-found/i.test(code)) {
+      detail = 'No microphone input is available. Check that a microphone is connected and enabled in Windows sound settings.';
+    } else if (/unsupported/i.test(code)) {
+      detail = 'This browser does not support speech recognition. Try Chrome or Edge, or use the text input.';
+    } else if (/no-speech/i.test(code)) {
+      detail = 'No speech was detected. Move closer to the microphone and try again.';
+    } else if (/start-timeout/i.test(code)) {
+      detail = 'The browser did not start its speech service. Try Chrome or Edge, check your internet connection, then retry.';
+    }
+    showVoiceCard(
+      'Microphone / speech error',
+      detail,
+      '<button class="btn primary small" id="vcMicRetry">Try again</button> <button class="btn secondary small" id="vcClose">Close</button>'
+    );
+    setMicState('idle');
+    document.getElementById('vcMicRetry')?.addEventListener('click', () => startNativeListening(true));
+    document.getElementById('vcClose')?.addEventListener('click', () => clearVoiceCard('Microphone is idle. Tap the mic to try again.'));
+  }
+
+  async function ensureWebMicPermission() {
+    if (webMicPermissionGranted) return true;
+    if (webMicPermissionRequest) return false;
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      showWebMicError('unsupported');
+      return false;
+    }
+    webMicPermissionRequest = true;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach(track => track.stop());
+      webMicPermissionGranted = true;
+      return true;
+    } catch (error) {
+      showWebMicError(error && error.name ? error.name : error);
+      return false;
+    } finally {
+      webMicPermissionRequest = false;
+    }
   }
 
   function clearVoiceCard(msg) {
@@ -1173,6 +1248,11 @@
 
   function scheduleHandsfreeRestart(delay) {
     if (!handsfreeMode || wisprListening) return;
+    const hasNativeMic = !!(window.AndroidBridge && typeof window.AndroidBridge.startListening === 'function');
+    if (!hasNativeMic && !webMicEnabledByUser) {
+      setMicState('idle');
+      return;
+    }
     stopHandsfreeRestart();
     handsfreeRestartTimer = setTimeout(() => {
       handsfreeRestartTimer = null;
@@ -1303,7 +1383,7 @@
     document.getElementById('vcClose')?.addEventListener('click', () => clearVoiceCard());
   };
 
-  function startNativeListening(force) {
+  async function startNativeListening(force) {
     if (speaking) return;
     const lang = voiceReplyLang();
     setNativeContinuous(handsfreeMode);
@@ -1316,15 +1396,34 @@
         setMicState('idle');
       }
     } else if (typeof recognizer !== 'undefined' && recognizer) {
+      if (webMicActive || webMicStarting) return;
+      webMicStarting = true;
+      setMicState('starting');
+      if (!(await ensureWebMicPermission())) {
+        webMicStarting = false;
+        return;
+      }
+      if (!webMicStarting || speaking || webMicActive) {
+        webMicStarting = false;
+        return;
+      }
       try {
+        webMicFailureReported = false;
         recognizer.lang = lang;
         recognizer.start();
-        setMicState('listening');
+        webMicStartTimer = setTimeout(() => {
+          if (!webMicStarting) return;
+          webMicStarting = false;
+          webMicFailureReported = true;
+          try { recognizer.abort(); } catch (e) {}
+          showWebMicError('speech-start-timeout');
+        }, WEBMIC_START_TIMEOUT_MS);
       } catch (e) {
-        setMicState('idle');
+        webMicStarting = false;
+        showWebMicError(e && (e.name || e.message) || e);
       }
     } else {
-      try { alert('Speech recognition not supported.'); } catch(e){}
+      showWebMicError('unsupported');
     }
   }
   window.wosovStartMic = function(){ try{ onMicTap(); }catch(e){ alert('mic err '+e); } };
@@ -1414,6 +1513,8 @@
   // Mic click
   function onMicTap() {
     if (speaking) return;
+    const hasNativeMic = !!(window.AndroidBridge && typeof window.AndroidBridge.startListening === 'function');
+    if (!hasNativeMic) webMicEnabledByUser = true;
     if (handsfreeMode) { startNativeListening(false); return; }
     if (els.micBtn && typeof els.micBtn.classList.contains === 'function' && els.micBtn.classList.contains('listening')) stopNativeListening();
     else startNativeListening(true);
@@ -1422,6 +1523,13 @@
   els.micBtn.addEventListener('touchend', (e) => { e.preventDefault(); onMicTap(); }, { passive: false });
 
   if (recognizer) {
+    recognizer.onstart = () => {
+      if (webMicStartTimer) clearTimeout(webMicStartTimer);
+      webMicStartTimer = null;
+      webMicStarting = false;
+      webMicActive = true;
+      setMicState('listening');
+    };
     recognizer.onresult = (ev) => {
       if (speaking) return;
       const text = ev.results[0][0].transcript;
@@ -1435,12 +1543,30 @@
       if (handsfreeMode) scheduleHandsfreeRestart(REPLY_WATCH_MS);
     };
     recognizer.onerror = (ev) => {
+      if (webMicStartTimer) clearTimeout(webMicStartTimer);
+      webMicStartTimer = null;
+      webMicStarting = false;
+      webMicActive = false;
       if (speaking) return;
-      setMicState('idle');
-      if (handsfreeMode) scheduleHandsfreeRestart(1500);
+      const code = String((ev && ev.error) || 'unknown');
+      if (code === 'no-speech' || code === 'aborted') {
+        setMicState('idle');
+        return;
+      }
+      webMicFailureReported = true;
+      stopHandsfreeRestart();
+      showWebMicError(code);
     };
     recognizer.onend = () => {
+      if (webMicStartTimer) clearTimeout(webMicStartTimer);
+      webMicStartTimer = null;
+      webMicStarting = false;
+      webMicActive = false;
       if (speaking) return;
+      if (webMicFailureReported) {
+        webMicFailureReported = false;
+        return;
+      }
       if (handsfreeMode) scheduleHandsfreeRestart(REPLY_WATCH_MS);
       else if (els.micBtn.classList.contains('listening')) setMicState('idle');
     };
@@ -1660,7 +1786,7 @@
   });
   try { if(els.btnTranslateDemo) els.btnTranslateDemo.click(); } catch(e){}
   const hfBtn = document.getElementById('handsfreeBtn');
-  function setHandsfreeUI(on) {
+  function setHandsfreeUI(on, userInitiated) {
     handsfreeMode = !!on;
     try { localStorage.setItem(HANDSFREE_KEY, handsfreeMode ? 'on' : 'off'); } catch(e){}
     if (hfBtn) {
@@ -1669,13 +1795,25 @@
       hfBtn.classList.toggle('secondary', !handsfreeMode);
     }
     setNativeContinuous(handsfreeMode);
-    if (handsfreeMode) startHandsfreeListening();
-    else stopNativeListening();
+    if (handsfreeMode) {
+      const hasNativeMic = !!(window.AndroidBridge && typeof window.AndroidBridge.startListening === 'function');
+      if (hasNativeMic) startHandsfreeListening();
+      else if (userInitiated) {
+        webMicEnabledByUser = true;
+        startHandsfreeListening();
+      } else {
+        stopHandsfreeRestart();
+        setMicState('idle');
+      }
+    } else {
+      webMicEnabledByUser = false;
+      stopNativeListening();
+    }
   }
   function toggleHandsfree() {
     try {
       const next = !handsfreeMode;
-      setHandsfreeUI(next);
+      setHandsfreeUI(next, true);
       if (typeof speakLocalized === 'function') {
         speakLocalized(next ? 'Hands free mode on. I will keep listening.' : 'Hands free mode off. Tap the mic to speak.', 'en-IN', voiceReplyLang());
       }

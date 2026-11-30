@@ -63,7 +63,7 @@ From the repo root (PowerShell on Windows):
 python -m http.server 4173
 ```
 
-Open `http://localhost:4173` in a browser. For best mic behavior use **Chrome** and allow microphone permission.
+Open `http://localhost:4173` in a browser. Browser speech recognition varies by browser; use **Chrome** or **Edge** and allow microphone access. In the web app, tap the mic to start listening—browsers do not permit hands-free microphone startup on page load. Recognition may require an online browser speech service.
 
 ## Run WOSOV in Docker
 
@@ -73,7 +73,7 @@ This builds and serves only the WOSOV web app; the Android project and APKs are 
 docker compose up --build -d
 ```
 
-Open `http://localhost:8080` in a browser. Compose publishes host port `8080` to container port `80`. To stop it:
+Open `http://localhost:8080` in a browser. Compose publishes host port `8080` to container port `80`. In the web version, tap the mic to start listening and allow browser microphone access; speech recognition support and service availability vary by browser. To stop the container:
 
 ```powershell
 docker compose down
