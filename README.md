@@ -2,6 +2,16 @@
 
 **Your whole shop. One voice.**
 
+## Try these voice commands
+
+- **Create a bill:** “Bill two Tata Salt, UPI.”
+- **Generate a bill for three items:** “Generate a bill for 3 Parle-G, cash.”
+- **Check expiry warnings:** “Read alerts.” (Includes expiry and low-stock warnings, such as the Amul Milk expiry alert.)
+- **Show sales:** “Show sales.”
+- **Show stock:** “Show stock.”
+
+Billing creates a draft for you to review and confirm. These commands can be spoken, entered in the dictation box, or typed in the app.
+
 WOSOV is a voice-first, mobile-friendly operating assistant concept for Indian Kirana stores. It helps a shop owner handle billing, stock checks, damage/expiry awareness, suppliers, and simple order notes using voice + guided confirmation cards. This repo contains:
 
 - A **web app** (HTML/CSS/JS) you can run locally in a browser.
